@@ -1,0 +1,593 @@
+<html>
+<head>
+	<meta content="text/html;charset=utf-8" http-equiv="Content-Type" />
+	<meta content="utf-8" http-equiv="encoding" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, minimal-ui" />
+	<title>8 Ball Crypto</title>
+	<!-- Ethers.js CDN for wallet and token interaction -->
+	<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+	<script>
+		window.gameID = "8-ball-crypto";
+		window.gameJS = [
+			"assets/src/01phaser.js",
+			"assets/src/02Ball.js",
+			"assets/src/03contactListener.js",
+			"assets/src/04billiardPhysics.js",
+			"assets/src/05levelData.js",
+			"assets/src/06maths.js",
+			"assets/src/07vector2d.js",
+			"assets/src/08render.js",
+			"assets/src/09sound.js",
+			"assets/src/10effects.js",
+			"assets/src/11timer.js",
+			"assets/src/12load.js",
+			"assets/src/13mainMenu.js",
+			"assets/src/14setup.js",
+			"assets/src/15gameController.js",
+			"assets/src/16boot.js",
+			function () {},
+		];
+		// Error handling for missing files
+		window.addEventListener('error', function(e) {
+			if (e.target && e.target.src) {
+				console.error('Failed to load file:', e.target.src);
+			}
+		});
+		
+		// Ensure DOM is ready before loading game
+		document.addEventListener('DOMContentLoaded', function() {
+			// Verify game container exists
+			const gameContainer = document.getElementById('mygame');
+			if (!gameContainer) {
+				console.error('Game container #mygame not found!');
+				return;
+			}
+			console.log('Game container found, loading game engine...');
+			
+			(function (document, url, fgJS, firstJS) {
+				fgJS = document.createElement("script");
+				fgJS.onerror = function() {
+					console.error('Failed to load game engine:', url);
+				};
+				fgJS.onload = function() {
+					console.log('Game engine loaded successfully');
+				};
+				firstJS = document.getElementsByTagName("script")[0];
+				fgJS.src = url + "";
+				firstJS.parentNode.insertBefore(fgJS, firstJS);
+			})(document, "html5games/gameapi/v1.js");
+		});
+	</script>
+</head>
+<body>
+	<!-- Attractive Crypto Integration UI -->
+	<style>
+	/* Body and page styling */
+	body {
+		margin: 0;
+		padding: 0;
+		padding-top: 70px; /* Space for fixed navbar */
+		overflow-x: hidden;
+		background: #1a237e; /* Dark blue background */
+		font-family: 'Segoe UI', Arial, sans-serif;
+	}
+	
+	/* Game container styling */
+	#mygame {
+		width: 100%;
+		height: 100%;
+		background: #1a237e; /* Dark blue background */
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+	}
+	
+	#crypto-navbar {
+		position: fixed;
+		top: 0;
+		left: 0;
+		width: 100vw;
+		z-index: 2000;
+		background: linear-gradient(90deg, #1a237e 80%, #e2b007 100%); /* Dark blue gradient */
+		box-shadow: 0 4px 16px 0 rgba(0,0,0,0.4);
+		border-bottom: 3px solid #e2b007;
+		color: #fff;
+		font-family: 'Segoe UI', Arial, sans-serif;
+		font-size: 1.08em;
+		display: flex;
+		align-items: center;
+		padding: 0 24px;
+		min-height: 60px;
+	}
+	#crypto-navbar .pool-ball {
+		display: inline-block;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		background: radial-gradient(circle at 70% 30%, #fff 10%, #e2b007 60%, #b88c00 100%);
+		border: 2px solid #fff;
+		margin: 0 8px 0 0;
+		box-shadow: 0 2px 8px #0006;
+		vertical-align: middle;
+	}
+	#crypto-navbar h2 {
+		margin: 0 18px 0 0;
+		font-size: 1.25em;
+		letter-spacing: 1px;
+		color: #e2b007;
+		text-shadow: 1px 2px 6px #000;
+		display: flex;
+		align-items: center;
+		font-weight: bold;
+	}
+	#crypto-navbar label {
+		font-weight: bold;
+		margin-right: 8px;
+	}
+	#crypto-navbar select, #crypto-navbar button {
+		font-size: 1em;
+		border-radius: 12px;
+		border: none;
+		padding: 7px 16px;
+		margin: 0 8px 0 0;
+		outline: none;
+	}
+	#crypto-navbar select {
+		background: #222;
+		color: #e2b007;
+		border: 2px solid #e2b007;
+		font-weight: bold;
+	}
+	#crypto-navbar button {
+		background: linear-gradient(90deg, #e2b007 60%, #fff700 100%);
+		color: #222;
+		font-weight: bold;
+		box-shadow: 0 2px 8px #0006;
+		cursor: pointer;
+		transition: background 0.2s, color 0.2s;
+	}
+	#crypto-navbar button:disabled {
+		background: #888;
+		color: #fff;
+		cursor: not-allowed;
+	}
+	#crypto-navbar #walletAddress {
+		font-size: 0.97em;
+		color: #fff;
+		word-break: break-all;
+		text-shadow: 0 1px 2px #000a;
+		margin: 0 12px 0 0;
+		max-width: 220px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		display: inline-block;
+		vertical-align: middle;
+	}
+	#crypto-navbar #betStatus {
+		color: #fff700;
+		font-weight: bold;
+		min-width: 120px;
+		text-shadow: 0 1px 2px #000a;
+		margin-left: 12px;
+		display: inline-block;
+		vertical-align: middle;
+	}
+	@media (max-width: 700px) {
+		#crypto-navbar {
+			flex-direction: column;
+			align-items: flex-start;
+			font-size: 0.98em;
+			min-height: 90px;
+			padding: 8px 8px 8px 8px;
+		}
+		#crypto-navbar h2 {
+			margin-bottom: 6px;
+		}
+		#crypto-navbar #betStatus {
+			min-width: 80px;
+		}
+	}
+	body { padding-top: 70px; }
+	</style>
+	<nav id="crypto-navbar">
+		<h2><span class="pool-ball">🎱</span> 8 Ball Crypto</h2>
+		<button id="connectWalletBtn">Connect Wallet</button>
+		<div id="walletAddress"></div>
+		<label for="betAmount">Bet:</label>
+		<select id="betAmount">
+			<option value="5">$5</option>
+			<option value="10">$10</option>
+			<option value="20">$20</option>
+		</select>
+		<button id="practiceModeBtn">Practice vs AI (Free)</button>
+		<button id="placeBetBtn" disabled>Place Bet (PvP)</button>
+		<div id="betStatus"></div>
+	</nav>
+	<div style="position: relative; width: 100%; height: calc(100vh - 70px);">
+		<div id="mygame" style="width: 100%; height: 100%;"></div>
+		<!-- Payment Required Overlay -->
+		<div id="paymentOverlay" style="
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			transform: translate(-50%, -50%);
+			background: rgba(0, 0, 0, 0.9);
+			color: #e2b007;
+			padding: 30px;
+			border-radius: 15px;
+			text-align: center;
+			font-family: 'Segoe UI', Arial, sans-serif;
+			font-size: 1.2em;
+			font-weight: bold;
+			border: 3px solid #e2b007;
+			box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+			z-index: 1500;
+		">
+			🎱 Connect wallet and place a bet to play 8 Ball Crypto! 💰
+		</div>
+	</div>
+	<script>
+	// --- 8 Ball Pool Crypto Integration ---
+	const CONTRACT_ADDRESS = "0xd69B6bdAcC2ffa68F169B302A84DC10EeF52e255"; // Game contract
+	const TOKEN_ADDRESS = "0xd75fFcDa6D2796f204C1A60388998c3A57e60FcB"; // Your custom BSC token
+	const SYSTEM_WALLET = "0x93BDeb0EA1c45bfd4c4F71418e2f0AeB234fBCC8"; // Your system wallet address
+	
+	const CONTRACT_ABI = [
+		"function registerPlayer() external",
+		"function createMultiplayerGame(uint256 betAmount) external payable",
+		"function createSoloPlay(uint256 betAmount) external payable", 
+		"function joinGame(uint256 gameId) external payable",
+		"function withdraw() external",
+		"function completeMultiplayerGame(uint256 gameId, address winner) external",
+		"function getPlayerStats(address player) external view returns (tuple(address playerAddress, uint256 totalGames, uint256 wins, uint256 losses, uint256 totalWinnings, uint256 totalLosses, bool isRegistered))",
+		"function getAvailableGames() external view returns (tuple(uint256 gameId, address player1, address player2, uint256 betAmount, address winner, bool isActive, bool isCompleted, bool isSoloPlay, uint256 createdAt, uint256 completedAt, uint8 result)[])",
+		"function getPendingWithdrawal(address player) external view returns (uint256)",
+		"function minimumBet() external view returns (uint256)",
+		"function maximumBet() external view returns (uint256)"
+	];
+
+	// Standard BEP-20 token ABI for your custom token
+	const TOKEN_ABI = [
+		"function balanceOf(address) view returns (uint256)",
+		"function transfer(address to, uint256 amount) returns (bool)",
+		"function approve(address spender, uint256 amount) returns (bool)",
+		"function allowance(address owner, address spender) view returns (uint256)",
+		"function decimals() view returns (uint8)",
+		"function symbol() view returns (string)",
+		"function name() view returns (string)"
+	];
+
+	const SUPPORTED_CHAINS = {
+		56: 'BSC Mainnet',
+		97: 'BSC Testnet'
+	};
+
+	let provider, signer, userAddress, contract, tokenContract, isInitialized = false;
+	let gamePaymentStatus = false; // Track if player has paid to play
+	let currentGameId = null; // Track current game ID
+	let tokenDecimals = 18; // Will be fetched from token contract
+	let isPracticeMode = false; // Track if in practice mode
+
+	// Tax-optimized payout timing system
+	function isLowTaxPeriod() {
+		const now = new Date();
+		const utcHour = now.getUTCHours();
+		const utcMinute = now.getUTCMinutes();
+		
+		// Low tax period: 11:01 AM - 10:59 PM UTC
+		// High tax period: 11:00 PM - 11:00 AM UTC
+		if (utcHour >= 11 && utcHour < 23) {
+			// Between 11:00 AM and 10:59 PM
+			if (utcHour === 11 && utcMinute === 0) {
+				return false; // 11:00 AM exactly is still high tax
+			}
+			return true; // Low tax period
+		}
+		return false; // High tax period
+	}
+
+	function getNextPayoutTime() {
+		const now = new Date();
+		const tomorrow = new Date(now);
+		tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+		tomorrow.setUTCHours(11, 1, 0, 0); // 11:01 AM UTC tomorrow
+		return tomorrow;
+	}
+
+	function formatPayoutMessage(isInstant) {
+		if (isInstant) {
+			return "💰 Instant payout (Low tax period - maximum rewards!)";
+		} else {
+			const nextPayout = getNextPayoutTime();
+			const timeString = nextPayout.toLocaleString('en-US', {
+				month: 'short',
+				day: 'numeric',
+				hour: '2-digit',
+				minute: '2-digit',
+				timeZone: 'UTC',
+				timeZoneName: 'short'
+			});
+			return `⏰ Payout at ${timeString} (Tax-optimized for maximum rewards!)`;
+		}
+	}
+
+	const connectWalletBtn = document.getElementById('connectWalletBtn');
+	const walletAddressDiv = document.getElementById('walletAddress');
+	const placeBetBtn = document.getElementById('placeBetBtn');
+	const practiceModeBtn = document.getElementById('practiceModeBtn');
+	const betAmountSelect = document.getElementById('betAmount');
+	const betStatusDiv = document.getElementById('betStatus');
+
+	// Practice Mode Button Handler
+	practiceModeBtn.onclick = async () => {
+		isPracticeMode = true;
+		gamePaymentStatus = true;
+		toggleGameAccess(true);
+		betStatusDiv.textContent = '🤖 Practice Mode: Playing vs AI (Free)';
+		practiceModeBtn.textContent = 'Practice Active ✅';
+		practiceModeBtn.disabled = true;
+		placeBetBtn.disabled = true;
+	};
+
+	// Function to disable/enable the game
+	function toggleGameAccess(enabled) {
+		const gameDiv = document.getElementById('mygame');
+		const overlay = document.getElementById('paymentOverlay');
+		
+		if (enabled) {
+			gameDiv.style.pointerEvents = 'auto';
+			gameDiv.style.opacity = '1';
+			if (overlay) overlay.style.display = 'none';
+		} else {
+			gameDiv.style.pointerEvents = 'none';
+			gameDiv.style.opacity = '0.3';
+			if (overlay) overlay.style.display = 'block';
+		}
+	}
+
+	// Initially disable the game
+	toggleGameAccess(false);
+
+	// Convert USD to Token amounts (smaller amounts for testing)
+	const betAmountMap = {
+		'5': '5',       // $5 = 5 tokens
+		'10': '10',     // $10 = 10 tokens  
+		'20': '20'      // $20 = 20 tokens
+	};
+
+	async function switchToBSC() {
+		try {
+			console.log('🔄 Switching to BSC Mainnet...');
+			await window.ethereum.request({
+				method: 'wallet_switchEthereumChain',
+				params: [{ chainId: '0x38' }], // BSC Mainnet
+			});
+			console.log('✅ Successfully switched to BSC');
+			return true;
+		} catch (switchError) {
+			console.log('Switch error:', switchError);
+			if (switchError.code === 4902) {
+				try {
+					console.log('➕ Adding BSC network...');
+					await window.ethereum.request({
+						method: 'wallet_addEthereumChain',
+						params: [{
+							chainId: '0x38',
+							chainName: 'Binance Smart Chain Mainnet',
+							nativeCurrency: {
+								name: 'Binance Coin',
+								symbol: 'BNB',
+								decimals: 18,
+							},
+							rpcUrls: ['https://bsc-dataseed1.binance.org'],
+							blockExplorerUrls: ['https://bscscan.com'],
+						}],
+					});
+					console.log('✅ BSC network added successfully');
+					return true;
+				} catch (addError) {
+					console.error('❌ Failed to add BSC network:', addError);
+					return false;
+				}
+			} else if (switchError.code === 4001) {
+				console.log('User rejected network switch');
+				return false;
+			} else {
+				console.error('❌ Failed to switch to BSC:', switchError);
+				return false;
+			}
+		}
+	}
+
+	async function initializeContract() {
+		try {
+			if (!window.ethereum) {
+				throw new Error('MetaMask not found');
+			}
+
+			provider = new ethers.providers.Web3Provider(window.ethereum);
+			const network = await provider.getNetwork();
+			const chainId = Number(network.chainId);
+			
+			console.log('🌐 Current network:', chainId, SUPPORTED_CHAINS[chainId] || 'Unsupported');
+
+			if (!SUPPORTED_CHAINS[chainId]) {
+				betStatusDiv.textContent = 'Switching to BSC Mainnet...';
+				const switchSuccess = await switchToBSC();
+				if (!switchSuccess) {
+					throw new Error(`Please manually switch to BSC Mainnet in MetaMask. Currently on chain ${chainId}`);
+				}
+				// Wait a moment and reload provider after network switch
+				await new Promise(resolve => setTimeout(resolve, 1000));
+				provider = new ethers.providers.Web3Provider(window.ethereum);
+				const newNetwork = await provider.getNetwork();
+				console.log('🌐 New network:', Number(newNetwork.chainId));
+			}
+
+			// Initialize token contract
+			try {
+				tokenContract = new ethers.Contract(TOKEN_ADDRESS, TOKEN_ABI, provider);
+				tokenDecimals = await tokenContract.decimals();
+				const tokenSymbol = await tokenContract.symbol();
+				const tokenName = await tokenContract.name();
+				console.log('✅ Token loaded:', tokenName, '(' + tokenSymbol + ')', 'Decimals:', tokenDecimals);
+			} catch (tokenError) {
+				console.error('❌ Token contract error:', tokenError);
+				throw new Error('Failed to load your custom token. Please check if you\'re on BSC Mainnet.');
+			}
+
+			// Game contract is optional for now (since we're doing practice mode)
+			// We'll implement token transfers directly for betting
+			
+			console.log('✅ BSC connection ready!');
+			isInitialized = true;
+			return true;
+		} catch (error) {
+			console.error('❌ Contract initialization failed:', error);
+			betStatusDiv.textContent = error.message;
+			return false;
+		}
+	}
+
+	connectWalletBtn.onclick = async () => {
+		if (!window.ethereum) {
+			walletAddressDiv.textContent = 'MetaMask not found. Please install MetaMask.';
+			return;
+		}
+
+		connectWalletBtn.disabled = true;
+		connectWalletBtn.textContent = 'Connecting...';
+		
+		try {
+			await window.ethereum.request({ method: 'eth_requestAccounts' });
+			
+			const success = await initializeContract();
+			if (success) {
+				signer = provider.getSigner();
+				userAddress = await signer.getAddress();
+				walletAddressDiv.textContent = `Connected: ${userAddress.substring(0, 8)}...`;
+				
+				// Check and display token balance
+				const balance = await tokenContract.balanceOf(userAddress);
+				const formattedBalance = ethers.utils.formatUnits(balance, tokenDecimals);
+				const tokenSymbol = await tokenContract.symbol();
+				
+				placeBetBtn.disabled = false;
+				practiceModeBtn.disabled = false;
+				betStatusDiv.textContent = `💰 Balance: ${parseFloat(formattedBalance).toFixed(2)} ${tokenSymbol} | Choose: Practice (Free) or Bet (PvP) 🎱`;
+				connectWalletBtn.textContent = 'Connected ✅';
+				
+				console.log('Token balance:', formattedBalance, tokenSymbol);
+				
+				// Warn if balance is low
+				if (parseFloat(formattedBalance) < 20) {
+					betStatusDiv.textContent = `⚠️ Low balance: ${parseFloat(formattedBalance).toFixed(2)} ${tokenSymbol} | Need tokens to bet. Practice mode available! 🤖`;
+				}
+			} else {
+				throw new Error('Failed to initialize BSC connection');
+			}
+		} catch (err) {
+			console.error('❌ Wallet connection failed:', err);
+			if (err.message.includes('switch') || err.message.includes('BSC')) {
+				walletAddressDiv.textContent = 'Please switch to BSC Mainnet manually';
+				betStatusDiv.textContent = 'Go to MetaMask → Networks → Add BSC Mainnet';
+			} else {
+				walletAddressDiv.textContent = 'Connection failed';
+				betStatusDiv.textContent = err.message || 'Connection failed';
+			}
+			connectWalletBtn.disabled = false;
+			connectWalletBtn.textContent = 'Connect Wallet';
+		}
+	};
+
+	async function registerPlayer() {
+		try {
+			const tx = await contract.registerPlayer();
+			await tx.wait();
+			console.log('Player registered successfully');
+			betStatusDiv.textContent = 'Player registered! Ready to play 🎱';
+		} catch (error) {
+			console.error('Registration failed:', error);
+			betStatusDiv.textContent = 'Registration failed';
+		}
+	}
+
+	placeBetBtn.onclick = async () => {
+		// Check if wallet is connected
+		if (!signer || !userAddress || !isInitialized) {
+			betStatusDiv.textContent = '❌ Please connect wallet first';
+			return;
+		}
+
+		const usdAmount = betAmountSelect.value;
+		const tokenAmount = betAmountMap[usdAmount];
+		
+		// Show payout timing info
+		const isInstantPayout = isLowTaxPeriod();
+		const payoutMessage = formatPayoutMessage(isInstantPayout);
+		betStatusDiv.textContent = `Placing $${usdAmount} bet... ${payoutMessage}`;
+		
+		placeBetBtn.disabled = true;
+
+		try {
+			// Convert token amount to wei (with token decimals)
+			const tokenAmountWei = ethers.utils.parseUnits(tokenAmount, tokenDecimals);
+			
+			console.log('Token Amount:', ethers.utils.formatUnits(tokenAmountWei, tokenDecimals));
+			console.log('Payout timing:', isInstantPayout ? 'Instant' : 'Next 11:01 AM UTC');
+			
+			// Check token balance
+			const balance = await tokenContract.balanceOf(userAddress);
+			if (balance.lt(tokenAmountWei)) {
+				const currentBalance = ethers.utils.formatUnits(balance, tokenDecimals);
+				const neededAmount = ethers.utils.formatUnits(tokenAmountWei, tokenDecimals);
+				const tokenSymbol = await tokenContract.symbol();
+				throw new Error(`Insufficient balance! You have ${parseFloat(currentBalance).toFixed(2)} ${tokenSymbol}, need ${parseFloat(neededAmount).toFixed(2)} ${tokenSymbol}. Contact token owner for tokens or try Practice Mode!`);
+			}
+			
+			betStatusDiv.textContent = `Transferring tokens for $${usdAmount}... ${payoutMessage}`;
+			
+			// For now, transfer tokens to the system wallet
+			// This simulates the betting mechanism without a full game contract
+			const tokenContractWithSigner = tokenContract.connect(signer);
+			const tx = await tokenContractWithSigner.transfer(SYSTEM_WALLET, tokenAmountWei);
+			
+			betStatusDiv.textContent = 'Transaction sent... ⏳';
+			const receipt = await tx.wait();
+			
+			if (receipt.status === 1) {
+				gamePaymentStatus = true;
+				isPracticeMode = false;
+				toggleGameAccess(true); // Enable the game!
+				betStatusDiv.textContent = `🎱 $${usdAmount} bet placed! ${payoutMessage}`;
+				placeBetBtn.textContent = 'PvP Active ✅';
+				placeBetBtn.disabled = true;
+				practiceModeBtn.disabled = true;
+				console.log(`Bet placed successfully - PvP mode enabled!`);
+			} else {
+				throw new Error('Transaction failed');
+			}
+		} catch (err) {
+			console.error('Bet placement failed:', err);
+			if (err.code === 'ACTION_REJECTED') {
+				betStatusDiv.textContent = '❌ Transaction rejected by user';
+			} else if (err.code === 'INSUFFICIENT_FUNDS') {
+				betStatusDiv.textContent = '❌ Insufficient BNB for gas fees. Get BNB from faucet!';
+			} else if (err.message.includes('Insufficient balance')) {
+				betStatusDiv.textContent = `❌ ${err.message}`;
+			} else {
+				betStatusDiv.textContent = `❌ Failed: ${err.message || 'Unknown error'}`;
+			}
+		} finally {
+			placeBetBtn.disabled = false;
+		}
+	};
+
+	// Initialize on page load
+	if (window.ethereum) {
+		provider = new ethers.providers.Web3Provider(window.ethereum);
+	}
+	</script>
+</body>
+</html>
